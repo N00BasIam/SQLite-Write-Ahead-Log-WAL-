@@ -1,0 +1,125 @@
+WAL 檔案的運作機制
+什麼是 WAL 檔案
+SQLite 的 WAL (Write-Ahead Log) 檔案是一種事務日誌機制，從 SQLite 3.7.0 版本開始引入。與傳統的回滾日誌不同，WAL 採用了一種反向的方法：
+
+原始內容保留在主資料庫檔案中（places.sqlite）
+
+變更內容被附加到獨立的 WAL 檔案中（places.sqlite-wal）
+
+提交操作透過在 WAL 檔案中附加特殊的提交記錄來實現
+
+WAL 檔案的鑑識價值
+WAL 檔案在數位鑑識中具有重要價值，因為它們：
+
+保存歷史資料：WAL 檔案可以包含同一頁面的多個版本，每個版本包含不同的資料或記錄
+
+記錄已刪除內容：即使記錄從主資料庫中刪除，WAL 檔案中可能仍保存著這些記錄的副本
+
+提供時間線分析：可以追蹤資料庫變更的歷史軌跡
+
+工具解析差異的原因
+DB Browser for SQLite 的限制
+標準的 SQLite 瀏覽器（如 DB Browser）通常只會：
+
+讀取主資料庫檔案（places.sqlite）
+
+如果 WAL 檔案存在但沒有與 SHM 檔案一起正確載入，可能會忽略 WAL 中的資料
+
+無法單獨解析和顯示 WAL 檔案中的內容
+
+Autopsy 的優勢
+Autopsy 作為專業的數位鑑識工具：
+
+自動處理 WAL 檔案：會同時讀取主資料庫和相關的 WAL 檔案
+
+完整資料恢復：能夠從 WAL 檔案中提取已刪除或未提交的記錄
+
+專業解析引擎：使用專門的鑑識分析引擎處理 SQLite 檔案結構
+
+實際案例分析
+在您提到的案例中：
+
+主資料庫（places.sqlite）只顯示了 https://for1.q21.ctfsecurinets.com
+
+WAL 檔案（places.sqlite-wal）包含了真正的目標 URL：http://appIe.competitions.com/login.php
+
+這種情況發生的原因是：
+
+真正的 URL 可能被儲存在 WAL 檔案中但尚未檢查點（checkpoint）到主資料庫
+
+或者該 URL 記錄已被刪除，但 WAL 檔案中仍保留著歷史版本
+
+最佳實務建議
+鑑識分析策略
+1. 完整檔案集合
+確保收集所有相關檔案：
+
+places.sqlite（主資料庫）
+
+places.sqlite-wal（Write-Ahead Log）
+
+places.sqlite-shm（共享記憶體索引）
+
+2. 使用專業工具
+推薦使用具備 WAL 支援的專業鑑識工具：
+
+Autopsy：自動處理 WAL 檔案
+
+Belkasoft Evidence Center：專業的 SQLite 分析工具
+
+SQLite Forensic Toolkit：專門的 SQLite 鑑識工具套件
+
+3. 手動驗證方法
+如果必須使用標準工具，確保：
+
+將三個檔案（.sqlite、.sqlite-wal、.sqlite-shm）放在同一目錄中
+
+使用支援 WAL 的 SQLite 瀏覽器開啟主資料庫檔案
+
+工具會自動合併 WAL 檔案內容到主資料庫中
+
+重要注意事項
+檔案處理警告
+
+開啟包含 WAL 檔案的資料庫會自動將 WAL 內容合併到主資料庫中
+
+這個過程會修改原始檔案，因此必須在副本上進行操作
+
+合併後，WAL 檔案中的某些歷史資料可能會丟失
+
+檔案狀態檢查
+
+WAL 檔案通常在應用程式正常關閉時會被刪除
+
+如果 WAL 檔案存在，表示：
+
+應用程式非正常關閉（如系統當機）
+
+或資料庫仍在使用中
+
+解決方案總結
+對於類似的鑑識分析問題：
+
+使用 Autopsy 等專業工具進行初步分析，因為它們能正確處理 WAL 檔案
+
+保存完整的檔案集合，包括 WAL 和 SHM 檔案
+
+進行交叉驗證，使用多種工具確認關鍵發現
+
+理解工具限制，認識到標準 SQLite 瀏覽器可能無法顯示 WAL 檔案中的所有資料
+
+這個案例完美地展示了為什麼專業的數位鑑識工具在處理複雜資料庫結構時如此重要。WAL 檔案不僅僅是技術細節，而是包含關鍵鑑識證據的寶貴資源。
+
+免費的工具
+
+免費的工具
+推薦的免費工具
+以下工具皆可免費取得，並支援同時處理 SQLite 主資料庫與 WAL 檔案，用於提取、合併及分析 Firefox 的 places.sqlite 及其日誌檔（.sqlite-wal、.sqlite-shm）：
+
+工具名稱	類型	特色
+Autopsy	GUI／鑑識平台	完全免費開源，自動讀取並合併 WAL 檔案，直觀瀏覽歷史紀錄與已刪除條目
+SQLite3 CLI	命令列工具	官方原生工具，支援 PRAGMA wal_checkpoint; 與 PRAGMA integrity_check; 等命令，能手動合併 WAL 並檢查一致性
+DB Browser for SQLite	GUI／資料庫瀏覽	雖預設只讀主檔，但將 .sqlite、.sqlite-wal、.sqlite-shm 放同一資料夾後，最新版本可自動載入並顯示 WAL 中新增的紀錄
+FQLite (SQLite Forensic Toolkit)	CLI／鑑識工具	開源專案，支援從 WAL 檔中恢復已刪除記錄，並導出 CSV
+FTK Imager Lite	GUI／影像擷取	雖以影像擷取為主，但內建 SQLite 檔案檢視器，免費版本可同時載入 WAL 進行檢視
+這些工具涵蓋了 GUI 及命令列操作方式，並均不需額外付費，即可完整處理 Firefox 歷史檔案與 WAL 日誌，確保您不遺漏任何重要的瀏覽器鑑識證據。
